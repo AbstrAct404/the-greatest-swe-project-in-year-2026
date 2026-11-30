@@ -47,20 +47,33 @@ describe('App result count', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
   })
 
-  it('shows the full total across pages and updates it for filters', async () => {
+  it('shows which parks are on screen across pages and updates for filters', async () => {
     vi.mocked(listParks)
-      .mockResolvedValueOnce(parkPage([CENTRAL], 1, 2061))
-      .mockResolvedValueOnce(parkPage([PROSPECT], 2, 2061))
-      .mockResolvedValueOnce(parkPage([PROSPECT], 1, 124))
+      .mockResolvedValueOnce(parkPage([CENTRAL, PROSPECT], 1, 2061, 2))
+      .mockResolvedValueOnce(parkPage([PROSPECT, CENTRAL], 2, 2061, 2))
+      .mockResolvedValueOnce(parkPage([PROSPECT], 1, 124, 1))
     render(<App />)
-    expect(await screen.findByText('2,061 parks found')).toBeInTheDocument()
+    expect(await screen.findByText('Showing 1–2 of 2,061 parks')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
-    await screen.findByText('Page 2 of 42')
-    expect(screen.getByText('2,061 parks found')).toBeInTheDocument()
+    expect(await screen.findByText('Showing 3–4 of 2,061 parks')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('combobox', { name: 'Borough' }))
     fireEvent.click(screen.getByRole('option', { name: 'Brooklyn', exact: true }))
-    expect(await screen.findByText('124 parks found')).toBeInTheDocument()
+    expect(await screen.findByText('Showing 1–1 of 124 parks')).toBeInTheDocument()
+  })
+
+  it('ends the range at the last park on a partial last page', async () => {
+    window.history.replaceState(null, '', '/?page=1031')
+    vi.mocked(listParks).mockResolvedValueOnce(parkPage([CENTRAL], 1031, 2061, 2))
+    render(<App />)
+    expect(await screen.findByText('Showing 2,061–2,061 of 2,061 parks')).toBeInTheDocument()
+  })
+
+  it('shows just the total when every park fits on one page', async () => {
+    vi.mocked(listParks).mockResolvedValueOnce(parkPage([CENTRAL, PROSPECT], 1, 2, 50))
+    render(<App />)
+    expect(await screen.findByText('2 parks found')).toBeInTheDocument()
+    expect(screen.queryByText(/^Showing/)).not.toBeInTheDocument()
   })
 
   it('counts every search match, not just the first page', async () => {
@@ -71,10 +84,10 @@ describe('App result count', () => {
     render(<App />)
     await screen.findByText('0 parks found')
     search('park')
-    expect(await screen.findByText('734 parks found')).toBeInTheDocument()
+    expect(await screen.findByText('Showing 1–2 of 734 parks')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('combobox', { name: 'Borough' }))
     fireEvent.click(screen.getByRole('option', { name: 'Manhattan', exact: true }))
-    expect(await screen.findByText('212 parks found')).toBeInTheDocument()
+    expect(await screen.findByText('Showing 1–1 of 212 parks')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('combobox', { name: 'Park type' }))
     fireEvent.click(screen.getByRole('option', { name: 'Flagship Park', exact: true }))
     expect(await screen.findByText('1 park found')).toBeInTheDocument()
@@ -89,10 +102,10 @@ describe('App result count', () => {
     await screen.findByText('1 park found')
     fireEvent.click(screen.getByRole('combobox', { name: 'Borough' }))
     fireEvent.click(screen.getByRole('option', { name: 'Brooklyn', exact: true }))
-    expect(screen.queryByText(/\d[\d,]* parks? found/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/parks? found|^Showing/)).not.toBeInTheDocument()
     await act(async () => rejectRequest(new Error('Unavailable')))
     await screen.findByText('Unable to load parks. Please try again later.')
-    expect(screen.queryByText(/\d[\d,]* parks? found/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/parks? found|^Showing/)).not.toBeInTheDocument()
   })
 })
 

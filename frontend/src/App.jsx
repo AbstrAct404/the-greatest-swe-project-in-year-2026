@@ -85,6 +85,15 @@ function urlWithList(list) {
   return url
 }
 
+// Once results span several pages, say which ones are on screen.
+function countMessage(total, page, perPage, shown) {
+  const format = (n) => n.toLocaleString('en-US')
+  if (shown === total) return `${format(total)} ${total === 1 ? 'park' : 'parks'} found`
+  const first = (page - 1) * perPage + 1
+  const last = first + shown - 1
+  return `Showing ${format(first)}–${format(last)} of ${format(total)} parks`
+}
+
 function emptyMessage(query, borough, type, minAcres) {
   if (query) return `No parks match "${query}".`
   if (type || minAcres) return 'No parks match these filters.'
@@ -106,6 +115,7 @@ function App() {
   const [page, setPage] = useState(initialList.page)
   const [totalPages, setTotalPages] = useState(1)
   const [totalParks, setTotalParks] = useState(0)
+  const [perPage, setPerPage] = useState(1)
   const [selectedId, setSelectedId] = useState(parkFromUrl)
   const [retryCount, setRetryCount] = useState(0)
   const openerRef = useRef(null)
@@ -250,6 +260,7 @@ function App() {
         }
         setParks(result.parks)
         setTotalParks(result.total)
+        setPerPage(result.per_page)
         setTotalPages(lastPage)
         setParksStatus('ok')
       })
@@ -315,7 +326,7 @@ function App() {
         )}
         {parksStatus === 'ok' && (
           <p role="status">
-            {totalParks.toLocaleString('en-US')} {totalParks === 1 ? 'park' : 'parks'} found
+            {countMessage(totalParks, page, perPage, parks.length)}
           </p>
         )}
         {parksStatus === 'ok' && parks.length === 0 && (
