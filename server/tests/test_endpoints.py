@@ -279,7 +279,20 @@ def test_geocode_unavailable_hides_internal_details(mock_geocode, caplog):
 
     assert resp.status_code == SERVICE_UNAVAILABLE
     assert resp.get_json()['message'] == (
-        'Address lookup is temporarily unavailable.'
+        ep.GEOCODE_UNAVAILABLE_MESSAGE
     )
+    assert internal_detail not in resp.get_data(as_text=True)
+    assert internal_detail in caplog.text
+
+
+@patch('server.endpoints.pqry.get_parks', autospec=True)
+def test_unexpected_error_hides_details_and_logs_them(mock_get_parks, caplog):
+    internal_detail = 'database connection string'
+    mock_get_parks.side_effect = RuntimeError(internal_detail)
+
+    resp = TEST_CLIENT.get(ep.PARKS_EP)
+
+    assert resp.status_code == 500
+    assert resp.get_json()['message'] == ep.UNEXPECTED_ERROR_MESSAGE
     assert internal_detail not in resp.get_data(as_text=True)
     assert internal_detail in caplog.text

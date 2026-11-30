@@ -54,6 +54,24 @@ NEAR_EP = '/parks/near'
 AT_EP = '/parks/at'
 GEOCODE_EP = '/geocode'
 MESSAGE = 'Message'
+UNEXPECTED_ERROR_MESSAGE = 'An unexpected error occurred.'
+GEOCODE_UNAVAILABLE_MESSAGE = 'Address lookup is temporarily unavailable.'
+
+
+@api.errorhandler(Exception)
+def handle_api_error(error):
+    """Keep internal exception details out of API error responses."""
+    if isinstance(error, wz.HTTPException):
+        response = error.get_response()
+        response.headers.pop('Content-Type', None)
+        response.headers.pop('Content-Length', None)
+        return ({'message': error.description}, error.code or
+                HTTPStatus.INTERNAL_SERVER_ERROR, response.headers)
+    if isinstance(error, geo.GeocodeUnavailable):
+        return ({'message': GEOCODE_UNAVAILABLE_MESSAGE},
+                HTTPStatus.SERVICE_UNAVAILABLE)
+    return ({'message': UNEXPECTED_ERROR_MESSAGE},
+            HTTPStatus.INTERNAL_SERVER_ERROR)
 
 
 def _get_coordinates(args):
@@ -281,11 +299,6 @@ class Geocode(Resource):
             raise wz.NotFound(description=str(error)) from error
         except ValueError as error:
             raise wz.BadRequest(description=str(error)) from error
-        except geo.GeocodeUnavailable as error:
-            app.logger.warning('GeoSearch request failed', exc_info=True)
-            raise wz.ServiceUnavailable(
-                description='Address lookup is temporarily unavailable.',
-            ) from error
 
 
 @api.route(PARK_EP)
