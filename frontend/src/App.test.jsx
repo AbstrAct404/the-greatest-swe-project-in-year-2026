@@ -708,9 +708,12 @@ describe('App', () => {
 
   it('shows an error when parks cannot be loaded', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
-    vi.mocked(listParks).mockRejectedValue(new Error('Unable to load'))
+    vi.mocked(listParks).mockRejectedValue(
+      Object.assign(new Error('An unexpected error occurred.'), { status: 500 }),
+    )
     render(<App />)
     expect(await screen.findByText('Unable to load parks. Please try again later.')).toBeInTheDocument()
+    expect(screen.queryByText('An unexpected error occurred.')).not.toBeInTheDocument()
   })
 
   it('shows connected when the API and database are up', async () => {

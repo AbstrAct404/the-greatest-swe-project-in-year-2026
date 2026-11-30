@@ -48,6 +48,16 @@ describe('listParks', () => {
     await expect(listParks()).rejects.toThrow('GET /parks failed: 503')
   })
 
+  it('does not expose error response bodies in frontend exceptions', async () => {
+    mockResponse({
+      message: 'An unexpected error occurred.',
+      detail: 'https://internal.example/query\nTraceback (most recent call last)',
+    }, false, 500)
+    const error = await listParks().catch((rejected) => rejected)
+    expect(error).toMatchObject({ status: 500 })
+    expect(error.message).toBe('GET /parks failed: 500')
+  })
+
   it('rejects malformed park responses', async () => {
     mockResponse({ parks: null })
     await expect(listParks()).rejects.toThrow('Invalid parks response')

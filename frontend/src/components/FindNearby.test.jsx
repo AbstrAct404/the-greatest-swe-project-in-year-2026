@@ -169,6 +169,24 @@ it('shows an error when the search fails', async () => {
   expect(screen.getByRole('button', { name: 'Find parks' })).toBeEnabled()
 })
 
+it('shows a friendly message for a generic geocoding failure', async () => {
+  vi.mocked(geocode).mockRejectedValue(
+    Object.assign(new Error('Address lookup is temporarily unavailable.'), {
+      status: 503,
+    }),
+  )
+  render(<FindNearby onSelect={() => {}} />)
+
+  searchFor('Times Square')
+
+  expect(await screen.findByText(
+    'Unable to find parks right now. Please try again later.',
+  )).toBeInTheDocument()
+  expect(screen.queryByText(
+    'Address lookup is temporarily unavailable.',
+  )).not.toBeInTheDocument()
+})
+
 it('hides the location button when the browser has no location support', () => {
   render(<FindNearby onSelect={() => {}} />)
   expect(screen.queryByRole('button', { name: 'Use my location' })).not.toBeInTheDocument()

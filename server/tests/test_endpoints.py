@@ -270,7 +270,13 @@ def test_get_parks_bad_sort():
 
 @patch('server.endpoints.geo.geocode', autospec=True)
 def test_geocode_unavailable_hides_internal_details(mock_geocode, caplog):
-    internal_detail = 'upstream connection refused'
+    internal_details = (
+        'RuntimeError: upstream connection refused',
+        'https://geosearch.internal/v2/search?token=private',
+        'Traceback (most recent call last):\n'
+        '  File "/srv/app/geocode.py", line 47, in fetch_matches',
+    )
+    internal_detail = '\n'.join(internal_details)
     mock_geocode.side_effect = ep.geo.GeocodeUnavailable(internal_detail)
 
     resp = TEST_CLIENT.get(
@@ -281,18 +287,28 @@ def test_geocode_unavailable_hides_internal_details(mock_geocode, caplog):
     assert resp.get_json()['message'] == (
         ep.GEOCODE_UNAVAILABLE_MESSAGE
     )
-    assert internal_detail not in resp.get_data(as_text=True)
+    response_text = resp.get_data(as_text=True)
+    for detail in internal_details:
+        assert detail not in response_text
     assert internal_detail in caplog.text
 
 
 @patch('server.endpoints.pqry.get_parks', autospec=True)
 def test_unexpected_error_hides_details_and_logs_them(mock_get_parks, caplog):
-    internal_detail = 'database connection string'
+    internal_details = (
+        'RuntimeError: database connection string',
+        'https://database.internal/connect?credential=private',
+        'Traceback (most recent call last):\n'
+        '  File "/srv/app/query.py", line 103, in get_parks',
+    )
+    internal_detail = '\n'.join(internal_details)
     mock_get_parks.side_effect = RuntimeError(internal_detail)
 
     resp = TEST_CLIENT.get(ep.PARKS_EP)
 
     assert resp.status_code == 500
     assert resp.get_json()['message'] == ep.UNEXPECTED_ERROR_MESSAGE
-    assert internal_detail not in resp.get_data(as_text=True)
+    response_text = resp.get_data(as_text=True)
+    for detail in internal_details:
+        assert detail not in response_text
     assert internal_detail in caplog.text
