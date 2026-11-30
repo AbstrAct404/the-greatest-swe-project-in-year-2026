@@ -5,6 +5,7 @@ import ParkMap from './ParkMap.jsx'
 import NearbyParks from './NearbyParks.jsx'
 import FavoriteButton from './FavoriteButton.jsx'
 import { BOROUGH_NAMES } from '../boroughs.js'
+import { directionsUrl } from '../directions.js'
 
 function ParkDetail({ parkId, onBack, onSelect }) {
   const [park, setPark] = useState(null)
@@ -13,6 +14,7 @@ function ParkDetail({ parkId, onBack, onSelect }) {
   const [copyMessage, setCopyMessage] = useState('')
   const headingRef = useRef(null)
   const saved = useFavorites().some((favorite) => favorite._id === parkId)
+  const directions = park && directionsUrl(park)
 
   async function copyParkLink() {
     try {
@@ -73,6 +75,15 @@ function ParkDetail({ parkId, onBack, onSelect }) {
         <>
           <h2 ref={headingRef} tabIndex={-1}>{park.name}</h2>
           <FavoriteButton park={park} />
+          {directions && (
+            <a
+              className="directions-link"
+              href={directions}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Get directions to ${park.name} in Google Maps (opens in a new tab)`}
+            >Get directions</a>
+          )}
           <button type="button" onClick={copyParkLink}>Copy park link</button>
           <span role="status">{copyMessage}</span>
           <ParkMap geometry={park.geometry} name={park.name} />

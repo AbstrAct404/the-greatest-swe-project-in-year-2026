@@ -247,6 +247,7 @@ h1 {
 
 .park-card button,
 .park-detail button,
+.park-detail .directions-link,
 .pagination button {
   font: inherit;
   color: var(--text);
@@ -255,6 +256,12 @@ h1 {
   border-radius: 4px;
   padding: 6px 8px;
   cursor: pointer;
+}
+
+/* A link out to Google Maps, styled to sit with the buttons beside it. */
+.park-detail .directions-link {
+  display: inline-block;
+  text-decoration: none;
 }
 
 .filter-panel input,
