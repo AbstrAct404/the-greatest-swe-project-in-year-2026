@@ -202,3 +202,24 @@ it('updates a saved park with the details it loads', async () => {
   await screen.findByRole('heading', { name: 'Central Park' })
   expect(getFavorites()[0]).toMatchObject({ name: 'Central Park', acres: 840.01 })
 })
+
+it('links to directions in a new tab', async () => {
+  vi.mocked(getPark).mockResolvedValue({
+    _id: 'M010', name: 'Central Park', borough: 'M', address: '1000 5 AVENUE',
+  })
+  render(<ParkDetail parkId="M010" onBack={() => {}} />)
+  const link = await screen.findByRole('link', {
+    name: 'Get directions to Central Park in Google Maps (opens in a new tab)',
+  })
+  expect(link).toHaveTextContent('Get directions')
+  expect(new URL(link.href).searchParams.get('destination')).toBe('1000 5 AVENUE, Manhattan, NY')
+  expect(link).toHaveAttribute('target', '_blank')
+  expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+})
+
+it('leaves out directions when the park has no location', async () => {
+  vi.mocked(getPark).mockResolvedValue({ _id: 'M010', name: 'Central Park' })
+  render(<ParkDetail parkId="M010" onBack={() => {}} />)
+  await screen.findByRole('heading', { name: 'Central Park' })
+  expect(screen.queryByRole('link', { name: /Get directions/ })).not.toBeInTheDocument()
+})
