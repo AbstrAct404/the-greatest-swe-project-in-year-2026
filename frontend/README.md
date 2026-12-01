@@ -5,11 +5,13 @@ React + Vite app for the NYC Parks API.
 ## Run Locally
 
 ### Automated Startup
-From the repository root, run `start.sh` to start MongoDB, load park data if needed, and run both Flask and Vite:
+From the repository root, run `start.sh` to start Vite using the hosted API:
 ```bash
 ./start.sh
 ```
-Open the frontend at http://127.0.0.1:5173. The Flask API runs at http://127.0.0.1:5050.
+Open the frontend at http://127.0.0.1:5173. By default, API requests go to
+`https://abstract404.pythonanywhere.com`. Set `VITE_API_URL` before running
+`start.sh` to use a different API.
 
 ### Manual Startup
 From the repository root, start MongoDB and Flask in the first terminal:
@@ -27,7 +29,9 @@ In a second terminal, start the frontend:
    npm run dev
    ```
 
-The API URL is set in `.env.development` (`VITE_API_URL`).
+The API URL is set in `.env.development` (`VITE_API_URL`). To use the local
+Flask API from the manual frontend startup, run Vite with
+`VITE_API_URL=http://127.0.0.1:5050 npm run dev`.
 
 ## Checks (same as CI)
 ```bash
