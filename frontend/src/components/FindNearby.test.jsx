@@ -143,7 +143,8 @@ it('blocks searches while locating and restores controls after location denial',
   expect(getCurrentPosition).toHaveBeenCalledTimes(1)
   await act(async () => denyLocation({ code: 1 }))
   expect(locationButton).toBeEnabled()
-  expect(screen.getByRole('button', { name: 'Find parks' })).toBeEnabled()
+  expect(screen.getByRole('textbox', { name: 'Address or place' })).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'Find parks' })).toBeDisabled()
   expect(geocode).not.toHaveBeenCalled()
 })
 
@@ -336,4 +337,21 @@ it('allows an address at the 200-character boundary', async () => {
 
   expect(await screen.findByText(/No parks within/)).toBeInTheDocument()
   expect(geocode).toHaveBeenCalledExactlyOnceWith(address)
+})
+
+it('enables address search only when the address contains text', () => {
+  mockLocation(vi.fn())
+  render(<FindNearby onSelect={() => {}} />)
+  const input = screen.getByRole('textbox', { name: 'Address or place' })
+  const search = screen.getByRole('button', { name: 'Find parks' })
+  expect(search).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Use my location' })).toBeEnabled()
+
+  fireEvent.change(input, { target: { value: '   ' } })
+  expect(search).toBeDisabled()
+  fireEvent.change(input, { target: { value: 'Times Square' } })
+  expect(search).toBeEnabled()
+  fireEvent.change(input, { target: { value: '' } })
+  expect(search).toBeDisabled()
+  expect(geocode).not.toHaveBeenCalled()
 })

@@ -116,7 +116,7 @@ function FindNearby({ onSelect, hidden = false }) {
             onChange={(event) => setAddress(event.target.value)}
           />
         </label>
-        <button type="submit" disabled={busy}>Find parks</button>
+        <button type="submit" disabled={busy || !address.trim()}>Find parks</button>
         {canLocate && (
           <button type="button" onClick={searchMyLocation} disabled={busy}>Use my location</button>
         )}
