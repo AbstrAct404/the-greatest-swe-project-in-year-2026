@@ -68,3 +68,18 @@ it('can save the park from its card', () => {
   fireEvent.click(save)
   expect(save).toHaveAttribute('aria-pressed', 'true')
 })
+
+it('shows the address on the card when provided', () => {
+  render(<ParkCard park={{
+    _id: 'example', name: 'Example Park', borough: 'M',
+    address: '  1 Test Street  ',
+  }} />)
+  expect(screen.getByText('1 Test Street')).toBeInTheDocument()
+})
+
+it.each([undefined, null, '', '   '])('omits an unavailable address %s', (address) => {
+  const { container } = render(<ParkCard park={{
+    _id: 'example', name: 'Example Park', borough: 'M', address,
+  }} />)
+  expect([...container.querySelectorAll('p')].some((p) => !p.textContent.trim())).toBe(false)
+})
