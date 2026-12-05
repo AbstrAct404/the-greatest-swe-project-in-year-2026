@@ -38,12 +38,24 @@ Flask API from the manual frontend startup, run Vite with
 npm run lint
 npm test
 npm run build
+npm run test:e2e
 ```
+
+`npm run test:e2e` runs the end-to-end smoke tests in `e2e/` with Playwright:
+it builds the app, serves it, and drives Google Chrome through the main flows
+(list, search, borough filter, park details, nearby search, saved parks,
+keyboard skip link, no sideways scrolling) at desktop and phone size. The API
+is faked in `e2e/fakeApi.js`, so no Flask server or MongoDB is needed. It uses
+the installed Google Chrome, so there's no `npx playwright install` step.
+When a test fails, `npx playwright show-trace test-results/<test>/trace.zip`
+replays it step by step.
 
 ## Structure
 - `src/api.js` – all backend calls go through here
 - `src/App.jsx` – main page
 - `src/*.test.jsx` – tests (Vitest + React Testing Library)
+- `src/accessibility.test.jsx` – automated accessibility checks (axe-core)
+- `e2e/` – end-to-end browser tests (Playwright)
 - `src/components/ParkCard.jsx` – displays a park's name, borough, type, and acres
 
 ## Parks list
@@ -56,8 +68,8 @@ The initial request uses the backend's default first page (up to 50 parks).
 Previous and Next controls navigate the list and show the current and total
 pages. Navigation is disabled while loading and at the first/last page.
 Changing the borough or search resets the list to page 1. Returning from park
-details preserves the current page. Name search keeps the search endpoint's
-existing result limit and does not show pagination controls.
+details preserves the current page. Name search is filtered and paged on the
+server too, so it has the same pagination controls.
 The backend must be running, and its MongoDB `parks` collection must contain data
 for cards to appear. An empty collection shows "No parks available yet."
 An HTTP or connection failure shows the list's error message.
