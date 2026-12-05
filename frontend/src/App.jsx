@@ -122,6 +122,7 @@ function App() {
   // Set when the next list change fixes up the URL rather than being
   // something the user did, so it shouldn't add a history entry.
   const replaceUrlRef = useRef(true)
+  const parksRef = useRef(null)
 
   // Remember what opened the first park (not a nearby one picked from its
   // details), so going back can return focus to it.
@@ -271,8 +272,20 @@ function App() {
     return () => { active = false }
   }, [query, borough, type, minAcres, page, sort, retryCount])
 
+  // Move focus (not just the scroll position) to the list, so the next Tab
+  // continues from there. Done by hand because changing the URL's #hash
+  // would count as a navigation for the park and search URL handling.
+  function skipToParks(event) {
+    event.preventDefault()
+    parksRef.current?.focus()
+    parksRef.current?.scrollIntoView?.()
+  }
+
   return (
     <main>
+      {selectedId === null && (
+        <a className="skip-link" href="#parks" onClick={skipToParks}>Skip to park list</a>
+      )}
       <h1>NYC Parks</h1>
       {status === 'loading' && <p className="status">Connecting to API…</p>}
       {status === 'ok' && (
@@ -300,7 +313,13 @@ function App() {
       {/* Hidden rather than removed, so the search and filter survive. */}
       <FindNearby onSelect={openPark} hidden={selectedId !== null} />
       <SavedParks onSelect={openPark} hidden={selectedId !== null} />
-      <section aria-labelledby="parks-heading" hidden={selectedId !== null}>
+      <section
+        id="parks"
+        ref={parksRef}
+        tabIndex={-1}
+        aria-labelledby="parks-heading"
+        hidden={selectedId !== null}
+      >
         <h2 id="parks-heading">Parks</h2>
         <div className="filter-panel">
           <SearchBar text={searchText} onTextChange={setSearchText} onSearch={changeQuery} />

@@ -1074,3 +1074,34 @@ describe('App saved parks', () => {
     expect(screen.queryByRole('region', { name: 'Saved parks (1)' })).not.toBeInTheDocument()
   })
 })
+
+describe('App keyboard access', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+  })
+
+  it('starts with a link that skips past nearby search to the park list', async () => {
+    vi.mocked(listParks).mockResolvedValue(parkPage([CENTRAL]))
+    render(<App />)
+    await screen.findByRole('heading', { name: 'Central Park' })
+    const skip = screen.getByRole('link', { name: 'Skip to park list' })
+    expect(document.querySelector('main a, main button, main input')).toBe(skip)
+
+    fireEvent.click(skip)
+
+    expect(screen.getByRole('region', { name: 'Parks' })).toHaveFocus()
+    expect(window.location.hash).toBe('')
+  })
+
+  it('hides the skip link while a park is open', async () => {
+    vi.mocked(listParks).mockResolvedValue(parkPage([CENTRAL]))
+    vi.mocked(getPark).mockResolvedValue({ ...CENTRAL, address: '1000 5 AVENUE' })
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'View details for Central Park' }))
+    await screen.findByText('1000 5 AVENUE')
+    expect(screen.queryByRole('link', { name: 'Skip to park list' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Back to parks/ }))
+    expect(screen.getByRole('link', { name: 'Skip to park list' })).toBeInTheDocument()
+  })
+})

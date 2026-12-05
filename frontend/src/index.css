@@ -336,9 +336,58 @@ h1 {
   outline-offset: 3px;
 }
 
+/* Hidden until a keyboard user tabs to it as the first thing on the page. */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 16px;
+  z-index: 20;
+  padding: 8px 12px;
+  border: 2px solid var(--accent);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  top: 16px;
+}
+
+/* The list only takes focus so the skip link can move there. */
+#parks:focus {
+  outline: none;
+}
+
+/* One clear focus ring on every control, not just those in the filters. */
+:is(a, button, input, select, [role='combobox']):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 @media (max-width: 540px) {
   .filter-panel {
     padding: 16px;
+  }
+
+  /* Big enough to tap reliably (about 44px, per WCAG's target size advice). */
+  main :is(button, input, [role='combobox']) {
+    min-height: 44px;
+  }
+
+  .find-nearby label {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .find-nearby input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .nearby-filters .filter-dropdown {
+    width: 100%;
   }
 
   .filters {
