@@ -223,3 +223,21 @@ it('leaves out directions when the park has no location', async () => {
   await screen.findByRole('heading', { name: 'Central Park' })
   expect(screen.queryByRole('link', { name: /Get directions/ })).not.toBeInTheDocument()
 })
+
+it('names the page after the open park and restores the title when closed', async () => {
+  document.title = 'NYC Parks'
+  vi.mocked(getPark).mockResolvedValue({ _id: 'M010', name: 'Central Park', borough: 'M' })
+  const { unmount } = render(<ParkDetail parkId="M010" onBack={() => {}} />)
+  await screen.findByRole('heading', { name: 'Central Park' })
+  expect(document.title).toBe('Central Park · NYC Parks')
+  unmount()
+  expect(document.title).toBe('NYC Parks')
+})
+
+it('keeps the page title while the park is loading or missing', async () => {
+  document.title = 'NYC Parks'
+  vi.mocked(getPark).mockRejectedValue(Object.assign(new Error('missing'), { status: 404 }))
+  render(<ParkDetail parkId="NOPE" onBack={() => {}} />)
+  await screen.findByText('Park not found.')
+  expect(document.title).toBe('NYC Parks')
+})

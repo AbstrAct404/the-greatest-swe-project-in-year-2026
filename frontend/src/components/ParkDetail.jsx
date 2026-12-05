@@ -48,6 +48,15 @@ function ParkDetail({ parkId, onBack, onSelect }) {
     return () => { active = false }
   }, [parkId, retryCount])
 
+  // Name the browser tab (and what screen readers announce for the page)
+  // after the open park, and put the old title back when it closes.
+  useEffect(() => {
+    if (status !== 'ok') return undefined
+    const previous = document.title
+    document.title = `${park.name} · NYC Parks`
+    return () => { document.title = previous }
+  }, [status, park])
+
   // Brings the page back up to the park, e.g. after picking a nearby one.
   useEffect(() => {
     if (status === 'ok') headingRef.current?.focus()
