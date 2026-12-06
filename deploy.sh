@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PA_USER="${PA_USER:-abstract404}"
+PA_USER="${PA_USER:-AbstrAct404}"
 PA_DOMAIN="${PA_DOMAIN:-abstract404.pythonanywhere.com}"
 PA_PROJECT_DIR="${PA_PROJECT_DIR:-the-greatest-swe-project-in-year-2026}"
 PA_VENV="${PA_VENV:-}"
@@ -25,9 +25,11 @@ fi
 
 echo "Deploying to $PA_DOMAIN as $PA_USER."
 
-sshpass -p "$PA_PWD" ssh \
+printf -v remote_command \
+    'cd ~/%q && PA_USER=%q VENV=%q PA_DOMAIN=%q DEPLOY_BRANCH=%q ./rebuild.sh' \
+    "$PA_PROJECT_DIR" "$PA_USER" "$PA_VENV" "$PA_DOMAIN" "$DEPLOY_BRANCH"
+
+sshpass -p "$PA_PWD" ssh -tt \
     -o "StrictHostKeyChecking no" \
-    "$PA_USER@ssh.pythonanywhere.com" <<EOF
-cd ~/$PA_PROJECT_DIR
-PA_USER=$PA_USER VENV=$PA_VENV PA_DOMAIN=$PA_DOMAIN DEPLOY_BRANCH=$DEPLOY_BRANCH ./rebuild.sh
-EOF
+    "$PA_USER@ssh.pythonanywhere.com" \
+    "$remote_command"
