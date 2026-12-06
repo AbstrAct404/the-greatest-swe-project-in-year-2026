@@ -1,24 +1,33 @@
-#!/bin/bash
-# This shell script deploys a new version to a server.
+#!/usr/bin/env bash
+set -euo pipefail
 
-PROJ_DIR=demo-repo4
-VENV=Fall2023
-PA_DOMAIN="Fall2023.pythonanywhere.com"
-PA_USER='Fall2023'
-echo "Project dir = $PROJ_DIR"
-echo "PA domain = $PA_DOMAIN"
-echo "Virtual env = $VENV"
+PA_USER="${PA_USER:-abstract404}"
+PA_DOMAIN="${PA_DOMAIN:-abstract404.pythonanywhere.com}"
+PA_PROJECT_DIR="${PA_PROJECT_DIR:-the-greatest-swe-project-in-year-2026}"
+PA_VENV="${PA_VENV:-}"
+DEPLOY_BRANCH="${DEPLOY_BRANCH:-main}"
+PA_PWD="${PA_PWD:-}"
 
-if [ -z "$DEMO_PA_PWD" ]
-then
-    echo "The PythonAnywhere password var (DEMO_PA_PWD) must be set in the env."
+if [[ -z "$PA_PWD" ]]; then
+    echo "PA_PWD must be set in the environment." >&2
     exit 1
 fi
 
-echo "PA user = $PA_USER"
-echo "PA password = $DEMO_PA_PWD"
+if [[ -z "$PA_VENV" ]]; then
+    echo "PA_VENV must be set to the PythonAnywhere virtualenv name." >&2
+    exit 1
+fi
 
-echo "SSHing to PythonAnywhere."
-sshpass -p $DEMO_PA_PWD ssh -o "StrictHostKeyChecking no" $PA_USER@ssh.pythonanywhere.com << EOF
-    cd ~/$PROJ_DIR; PA_USER=$PA_USER PROJ_DIR=~/$PROJ_DIR VENV=$VENV PA_DOMAIN=$PA_DOMAIN ./rebuild.sh
+if ! command -v sshpass >/dev/null 2>&1; then
+    echo "sshpass is required to deploy to PythonAnywhere." >&2
+    exit 1
+fi
+
+echo "Deploying to $PA_DOMAIN as $PA_USER."
+
+sshpass -p "$PA_PWD" ssh \
+    -o "StrictHostKeyChecking no" \
+    "$PA_USER@ssh.pythonanywhere.com" <<EOF
+cd ~/$PA_PROJECT_DIR
+PA_USER=$PA_USER VENV=$PA_VENV PA_DOMAIN=$PA_DOMAIN DEPLOY_BRANCH=$DEPLOY_BRANCH ./rebuild.sh
 EOF

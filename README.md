@@ -21,3 +21,18 @@ The API limits each client IP to 50 requests per hour and 200 requests per
 day. Flask-Limiter uses in-memory storage by default for local development.
 Set `RATELIMIT_STORAGE_URI` to a shared backend URI (such as a Redis URI) when
 deploying multiple application workers.
+
+## Deployment
+
+The `main` GitHub Actions workflow deploys to
+`https://abstract404.pythonanywhere.com/` after the Python, frontend, and
+frontend end-to-end checks pass on `main`. Configure the `pa_deploy` GitHub
+Actions environment with:
+
+- The `PA_PWD` secret for the PythonAnywhere account's SSH password.
+- The `PA_VENV` variable set to the virtualenv name configured for the web app.
+
+The PythonAnywhere account must have this repository cloned at
+`~/the-greatest-swe-project-in-year-2026`, with its `main` branch checked out.
+The deployment pulls the latest `main`, installs `requirements.txt` into the
+configured virtualenv, and reloads the web app.
