@@ -5,6 +5,7 @@ and load them into MongoDB.
 Run it with: make load
 """
 import json
+import math
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
@@ -76,11 +77,14 @@ def to_bool(value) -> bool:
 
 
 def to_acres(value):
-    """Acres arrive as a string like "0.351". Returns None if unusable."""
-    try:
-        return float(value)
-    except (TypeError, ValueError):
+    """Return finite, nonnegative acreage, or None if unusable."""
+    if isinstance(value, bool):
         return None
+    try:
+        acres = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return acres if math.isfinite(acres) and acres >= 0 else None
 
 
 def polygons_only(geom):

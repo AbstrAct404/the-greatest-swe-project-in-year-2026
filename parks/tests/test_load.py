@@ -77,7 +77,8 @@ def test_fetch_all_park_records_raises_after_max_pages(monkeypatch):
     monkeypatch.setattr(ld, 'MAX_PAGES', 2)
     monkeypatch.setattr(ld, 'fetch_park_records', lambda **kwargs: [{'id': 1}])
 
-    with pytest.raises(RuntimeError, match='Maximum number of API pages exceeded'):
+    with pytest.raises(
+            RuntimeError, match='Maximum number of API pages exceeded'):
         fetch_all_park_records()
 
 
@@ -116,6 +117,11 @@ def test_to_bool(value, expected):
 
 @pytest.mark.parametrize('value, expected', [
     ('0.351', 0.351), ('840.01', 840.01), ('', None), (None, None),
+    ('0', 0.0), (0, 0.0), (2.5, 2.5), (' 1.5 ', 1.5),
+    ('NaN', None), ('Infinity', None), ('-Infinity', None),
+    (float('nan'), None), (float('inf'), None),
+    (float('-inf'), None), ('-2', None), (-2, None),
+    (True, None), (False, None), (10 ** 400, None),
 ])
 def test_to_acres(value, expected):
     assert ld.to_acres(value) == expected
