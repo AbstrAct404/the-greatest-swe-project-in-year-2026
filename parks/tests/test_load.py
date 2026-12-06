@@ -185,6 +185,22 @@ def test_load_parks(empty_db):
     assert [p[qry.ID] for p in qry.at(40.705, -73.995, db=empty_db)]
 
 
+@pytest.mark.parametrize('acres', ['NaN', 'Infinity', '-2', True])
+def test_load_parks_preserves_park_with_invalid_acres(empty_db, acres):
+    record = raw_park('M1', acres=acres)
+
+    result = ld.load_parks([record], db=empty_db)
+
+    assert result['loaded'] == 1
+    assert result['skipped'] == 0
+    park = qry.get_park('M1', db=empty_db)
+    assert park[qry.ACRES] is None
+    assert park[qry.NAME] == 'Test Park'
+    assert park[qry.BOROUGH] == record[ld.RAW_BOROUGH]
+    assert park[qry.GEOMETRY]['type'] == 'MultiPolygon'
+    assert [p[qry.ID] for p in qry.at(40.705, -73.995, db=empty_db)] == ['M1']
+
+
 def test_load_parks_removes_retired_and_missing_source_records(empty_db):
     ld.load_parks(
         [raw_park('M1'), raw_park('M2'), raw_park('M3')],
