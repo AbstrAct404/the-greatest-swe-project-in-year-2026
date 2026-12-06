@@ -153,22 +153,48 @@ def clean_parks(records: list) -> list:
     return parks
 
 
+def active_source_ids(records: list) -> set:
+    """Get active upstream IDs, rejecting snapshots unsafe to synchronize."""
+    if not records:
+        raise RuntimeError(
+            'No park records fetched; refusing to remove existing parks.'
+        )
+
+    active_ids = set()
+    for record in records:
+        if not isinstance(record, dict) or not record.get(RAW_ID):
+            raise ValueError(
+                'Park record is missing its source ID; refusing to '
+                'synchronize the parks collection.'
+            )
+        if not to_bool(record.get(RAW_RETIRED)):
+            active_ids.add(record[RAW_ID])
+    return active_ids
+
+
 def load_parks(records=None, db=dbc.SE_DB) -> dict:
     """
-    Fetch (unless records are given), clean and upsert all parks,
-    then make sure the indexes exist. Safe to run again.
+    Fetch (unless records are given), clean and upsert parks, remove
+    records absent from the complete source snapshot, and ensure indexes.
     """
     if records is None:
         records = fetch_all_park_records()
+    active_ids = active_source_ids(records)
     parks = clean_parks(records)
     dbc.connect_db()
     changed = dbc.upsert_many(qry.PARKS_COLLECT, parks, db=db)
     qry.create_indexes(db=db)
+    removed = dbc.delete_many(
+        qry.PARKS_COLLECT,
+        {qry.ID: {'$nin': list(active_ids)}},
+        db=db,
+    )
     return {
         'fetched': len(records),
         'loaded': len(parks),
         'skipped': len(records) - len(parks),
         'changed': changed,
+        'removed': removed,
     }
 
 

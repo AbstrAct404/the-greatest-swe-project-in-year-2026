@@ -116,6 +116,13 @@ def delete(collection: str, filt: dict, db=SE_DB):
 
 
 @ensure_connection
+def delete_many(collection, filt: dict, db=SE_DB) -> int:
+    """Delete all docs matching filt and return the number removed."""
+    result = client[db][collection].delete_many(filt)
+    return result.deleted_count
+
+
+@ensure_connection
 def update(collection, filters, update_dict, db=SE_DB):
     return client[db][collection].update_one(filters, {'$set': update_dict})
 

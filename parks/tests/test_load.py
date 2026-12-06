@@ -167,10 +167,78 @@ def test_load_parks(empty_db):
     records = [raw_park('M1'), raw_park('M2', coords=BOWTIE),
                raw_park('M3', retired=True)]
     ret = ld.load_parks(records, db=empty_db)
-    assert ret == {'fetched': 3, 'loaded': 2, 'skipped': 1, 'changed': 2}
+    assert ret == {
+        'fetched': 3,
+        'loaded': 2,
+        'skipped': 1,
+        'changed': 2,
+        'removed': 0,
+    }
     assert qry.get_park('M2', db=empty_db) is not None
     # The loaded parks work with the geo queries:
     assert [p[qry.ID] for p in qry.at(40.705, -73.995, db=empty_db)]
+
+
+def test_load_parks_removes_retired_and_missing_source_records(empty_db):
+    ld.load_parks(
+        [raw_park('M1'), raw_park('M2'), raw_park('M3')],
+        db=empty_db,
+    )
+
+    ret = ld.load_parks(
+        [raw_park('M1'), raw_park('M2', retired=True)],
+        db=empty_db,
+    )
+
+    assert ret['removed'] == 2
+    assert qry.get_park('M1', db=empty_db) is not None
+    assert qry.get_park('M2', db=empty_db) is None
+    assert qry.get_park('M3', db=empty_db) is None
+
+
+def test_load_parks_keeps_record_with_bad_geometry(empty_db):
+    ld.load_parks([raw_park('M1')], db=empty_db)
+
+    ret = ld.load_parks(
+        [raw_park('M1', multipolygon=None), raw_park('M2')],
+        db=empty_db,
+    )
+
+    assert ret['removed'] == 0
+    assert qry.get_park('M1', db=empty_db)[qry.NAME] == 'Test Park'
+
+
+def test_load_parks_refuses_empty_snapshot_without_deleting(empty_db):
+    ld.load_parks([raw_park('M1')], db=empty_db)
+
+    with pytest.raises(RuntimeError, match='No park records fetched'):
+        ld.load_parks([], db=empty_db)
+
+    assert qry.get_park('M1', db=empty_db) is not None
+
+
+def test_load_parks_refuses_snapshot_with_missing_id(empty_db):
+    ld.load_parks([raw_park('M1')], db=empty_db)
+
+    with pytest.raises(ValueError, match='missing its source ID'):
+        ld.load_parks(
+            [raw_park('M2'), raw_park(park_id=None)],
+            db=empty_db,
+        )
+
+    assert qry.get_park('M1', db=empty_db) is not None
+    assert qry.get_park('M2', db=empty_db) is None
+
+
+@patch('parks.load.fetch_all_park_records')
+def test_load_parks_fetch_failure_preserves_existing(mock_fetch, empty_db):
+    ld.load_parks([raw_park('M1')], db=empty_db)
+    mock_fetch.side_effect = RuntimeError('upstream request failed')
+
+    with pytest.raises(RuntimeError, match='upstream request failed'):
+        ld.load_parks(db=empty_db)
+
+    assert qry.get_park('M1', db=empty_db) is not None
 
 
 def test_load_parks_twice_does_not_duplicate(empty_db):
