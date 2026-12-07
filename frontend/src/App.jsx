@@ -184,9 +184,13 @@ function App() {
     setParksStatus('loading')
   }
 
+  // The Previous and Next buttons are disabled while the page loads, which
+  // would drop focus to the end of the page. Start the new page from the top
+  // of the list instead.
   function changePage(value) {
     setPage(value)
     setParksStatus('loading')
+    focusParkList()
   }
 
   function clearFilters() {
@@ -273,12 +277,17 @@ function App() {
   }, [query, borough, type, minAcres, page, sort, retryCount])
 
   // Move focus (not just the scroll position) to the list, so the next Tab
-  // continues from there. Done by hand because changing the URL's #hash
-  // would count as a navigation for the park and search URL handling.
-  function skipToParks(event) {
-    event.preventDefault()
+  // continues from there.
+  function focusParkList() {
     parksRef.current?.focus()
     parksRef.current?.scrollIntoView?.()
+  }
+
+  // Done by hand because changing the URL's #hash would count as a
+  // navigation for the park and search URL handling.
+  function skipToParks(event) {
+    event.preventDefault()
+    focusParkList()
   }
 
   return (

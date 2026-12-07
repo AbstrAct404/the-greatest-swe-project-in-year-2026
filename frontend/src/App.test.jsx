@@ -242,6 +242,33 @@ describe('App pagination', () => {
     expect(listParks).toHaveBeenLastCalledWith({ borough: undefined, page: 1 })
   })
 
+  it('moves to the top of the list when the page changes', async () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    vi.mocked(listParks)
+      .mockResolvedValueOnce(parkPage([CENTRAL], 1, 51))
+      .mockResolvedValueOnce(parkPage([PROSPECT], 2, 51))
+      .mockResolvedValueOnce(parkPage([CENTRAL], 1, 51))
+    try {
+      render(<App />)
+      await screen.findByText('Page 1 of 2')
+      const list = screen.getByRole('region', { name: 'Parks' })
+
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+      expect(list).toHaveFocus()
+      expect(scrollIntoView).toHaveBeenCalledTimes(1)
+      expect(scrollIntoView.mock.contexts[0]).toBe(list)
+
+      await screen.findByText('Page 2 of 2')
+      screen.getByRole('button', { name: 'Previous' }).focus()
+      fireEvent.click(screen.getByRole('button', { name: 'Previous' }))
+      expect(list).toHaveFocus()
+      expect(scrollIntoView).toHaveBeenCalledTimes(2)
+    } finally {
+      delete Element.prototype.scrollIntoView
+    }
+  })
+
   it('disables navigation while loading another page', async () => {
     let resolvePage
     vi.mocked(listParks)
