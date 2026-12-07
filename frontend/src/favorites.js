@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react'
 // Saved parks live in this browser's localStorage, so no account is needed.
 // Each one keeps enough to show its card without asking the server.
 export const FAVORITES_KEY = 'nyc-parks:favorites'
-const FIELDS = ['_id', 'name', 'borough', 'type', 'acres']
+const FIELDS = ['_id', 'name', 'borough', 'type', 'acres', 'address']
 
 const listeners = new Set()
 let favorites = read()

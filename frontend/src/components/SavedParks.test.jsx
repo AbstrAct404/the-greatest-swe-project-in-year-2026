@@ -21,6 +21,12 @@ it('lists saved parks in the order they were saved', () => {
   expect(screen.getByText('Manhattan · Flagship Park')).toBeInTheDocument()
 })
 
+it('shows the address of a saved park', () => {
+  addFavorite({ ...BRYANT, address: '42 St & 6 Av' })
+  render(<SavedParks onSelect={() => {}} />)
+  expect(screen.getByText('42 St & 6 Av')).toBeInTheDocument()
+})
+
 it('opens a saved park', () => {
   addFavorite(CENTRAL)
   const onSelect = vi.fn()

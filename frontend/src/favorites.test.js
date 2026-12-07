@@ -46,9 +46,21 @@ describe('favorites', () => {
 
   it('refreshes a saved park with the latest data', () => {
     addFavorite(BRYANT)
-    refreshFavorite({ ...BRYANT, name: 'Bryant Park (renamed)', acres: 9.7, address: '42 St' })
+    refreshFavorite({ ...BRYANT, name: 'Bryant Park (renamed)', acres: 9.7, geometry: {} })
     expect(getFavorites()).toEqual([{ ...BRYANT, name: 'Bryant Park (renamed)', acres: 9.7 }])
     expect(stored()[0].name).toBe('Bryant Park (renamed)')
+  })
+
+  it('saves the address so saved cards can show it', () => {
+    addFavorite({ ...BRYANT, address: '42 St & 6 Av' })
+    expect(stored()[0].address).toBe('42 St & 6 Av')
+  })
+
+  it('fills in the address of a park saved before addresses were kept', () => {
+    localStorage.setItem(FAVORITES_KEY, JSON.stringify([BRYANT]))
+    loadFavorites()
+    refreshFavorite({ ...BRYANT, address: '42 St & 6 Av' })
+    expect(stored()[0].address).toBe('42 St & 6 Av')
   })
 
   it('does not save a park just because it was refreshed', () => {

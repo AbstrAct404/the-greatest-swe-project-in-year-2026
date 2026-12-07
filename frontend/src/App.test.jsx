@@ -1069,7 +1069,8 @@ describe('App saved parks', () => {
 
     fireEvent.click(within(saved).getByRole('button', { name: 'View details for Central Park' }))
 
-    expect(await screen.findByText('1000 5 AVENUE')).toBeInTheDocument()
+    const details = screen.getByRole('region', { name: 'Park details' })
+    expect(await within(details).findByText('1000 5 AVENUE')).toBeInTheDocument()
     expect(getPark).toHaveBeenCalledWith('M010')
     expect(screen.queryByRole('region', { name: 'Saved parks (1)' })).not.toBeInTheDocument()
   })
