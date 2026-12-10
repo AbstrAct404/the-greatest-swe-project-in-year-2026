@@ -62,6 +62,10 @@ export function removeFavorite(id) {
   update(favorites.filter((park) => park._id !== id))
 }
 
+export function clearFavorites() {
+  if (favorites.length > 0) update([])
+}
+
 export function subscribe(listener) {
   listeners.add(listener)
   return () => listeners.delete(listener)
