@@ -77,7 +77,8 @@ def test_fetch_all_park_records_raises_after_max_pages(monkeypatch):
     monkeypatch.setattr(ld, 'MAX_PAGES', 2)
     monkeypatch.setattr(ld, 'fetch_park_records', lambda **kwargs: [{'id': 1}])
 
-    with pytest.raises(RuntimeError, match='Maximum number of API pages exceeded'):
+    with pytest.raises(
+            RuntimeError, match='Maximum number of API pages exceeded'):
         fetch_all_park_records()
 
 
@@ -116,6 +117,11 @@ def test_to_bool(value, expected):
 
 @pytest.mark.parametrize('value, expected', [
     ('0.351', 0.351), ('840.01', 840.01), ('', None), (None, None),
+    ('0', 0.0), (0, 0.0), (2.5, 2.5), (' 1.5 ', 1.5),
+    ('NaN', None), ('Infinity', None), ('-Infinity', None),
+    (float('nan'), None), (float('inf'), None),
+    (float('-inf'), None), ('-2', None), (-2, None),
+    (True, None), (False, None), (10 ** 400, None),
 ])
 def test_to_acres(value, expected):
     assert ld.to_acres(value) == expected
@@ -177,6 +183,22 @@ def test_load_parks(empty_db):
     assert qry.get_park('M2', db=empty_db) is not None
     # The loaded parks work with the geo queries:
     assert [p[qry.ID] for p in qry.at(40.705, -73.995, db=empty_db)]
+
+
+@pytest.mark.parametrize('acres', ['NaN', 'Infinity', '-2', True])
+def test_load_parks_preserves_park_with_invalid_acres(empty_db, acres):
+    record = raw_park('M1', acres=acres)
+
+    result = ld.load_parks([record], db=empty_db)
+
+    assert result['loaded'] == 1
+    assert result['skipped'] == 0
+    park = qry.get_park('M1', db=empty_db)
+    assert park[qry.ACRES] is None
+    assert park[qry.NAME] == 'Test Park'
+    assert park[qry.BOROUGH] == record[ld.RAW_BOROUGH]
+    assert park[qry.GEOMETRY]['type'] == 'MultiPolygon'
+    assert [p[qry.ID] for p in qry.at(40.705, -73.995, db=empty_db)] == ['M1']
 
 
 def test_load_parks_removes_retired_and_missing_source_records(empty_db):
