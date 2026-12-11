@@ -7,6 +7,8 @@ PA_PROJECT_DIR="${PA_PROJECT_DIR:-the-greatest-swe-project-in-year-2026}"
 PA_VENV="${PA_VENV:-}"
 DEPLOY_BRANCH="${DEPLOY_BRANCH:-main}"
 PA_PWD="${PA_PWD:-}"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+FRONTEND_DIST="$ROOT_DIR/frontend/dist"
 
 if [[ -z "$PA_PWD" ]]; then
     echo "PA_PWD must be set in the environment." >&2
@@ -18,12 +20,22 @@ if [[ -z "$PA_VENV" ]]; then
     exit 1
 fi
 
+if [[ ! -f "$FRONTEND_DIST/index.html" ]]; then
+    echo "Build the frontend before deploying (frontend/dist/index.html is missing)." >&2
+    exit 1
+fi
+
 if ! command -v sshpass >/dev/null 2>&1; then
     echo "sshpass is required to deploy to PythonAnywhere." >&2
     exit 1
 fi
 
 echo "Deploying to $PA_DOMAIN as $PA_USER."
+
+sshpass -p "$PA_PWD" scp -r \
+    -o "StrictHostKeyChecking no" \
+    "$FRONTEND_DIST" \
+    "$PA_USER@ssh.pythonanywhere.com:~/$PA_PROJECT_DIR/frontend/"
 
 printf -v remote_command \
     'cd ~/%q && PA_USER=%q VENV=%q PA_DOMAIN=%q DEPLOY_BRANCH=%q ./rebuild.sh' \

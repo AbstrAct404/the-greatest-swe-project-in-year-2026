@@ -24,10 +24,10 @@ deploying multiple application workers.
 
 ## Deployment
 
-The `main` GitHub Actions workflow deploys to
-`https://abstract404.pythonanywhere.com/` after the Python, frontend, and
-frontend end-to-end checks pass on `main`. Configure the `pa_deploy` GitHub
-Actions environment with:
+The `main` GitHub Actions workflow builds the frontend and deploys to
+`https://abstract404.pythonanywhere.com/` after the Python tests and frontend
+build pass on `main`. The built frontend is copied to PythonAnywhere and served
+by Flask at `/`. Configure the `pa_deploy` GitHub Actions environment with:
 
 - The `PA_PWD` secret for the PythonAnywhere account's SSH password.
 - The `PA_VENV` variable set to the virtualenv name configured for the web app.

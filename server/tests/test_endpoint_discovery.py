@@ -32,12 +32,38 @@ def test_endpoint_directory_is_sorted(api_client):
     assert routes == sorted(routes)
 
 
-def test_root_serves_frontend_index(api_client):
+def test_root_serves_built_frontend_index(api_client, monkeypatch, tmp_path):
+    index_file = tmp_path / 'index.html'
+    index_file.write_text('<!doctype html><title>Built homepage</title>')
+    monkeypatch.setattr(ep, 'FRONTEND_DIST_DIR', str(tmp_path))
+
     response = api_client.get('/')
 
     assert response.status_code == 200
     assert response.mimetype == 'text/html'
-    assert '<title>NYC Parks</title>' in response.get_data(as_text=True)
+    assert response.get_data(as_text=True) == (
+        '<!doctype html><title>Built homepage</title>'
+    )
+
+
+@pytest.mark.parametrize(
+    'url, relative_path, content',
+    [
+        ('/assets/app.js', 'assets/app.js', 'compiled app'),
+        ('/favicon.svg', 'favicon.svg', '<svg></svg>'),
+    ],
+)
+def test_frontend_files_are_served(
+        api_client, monkeypatch, tmp_path, url, relative_path, content):
+    frontend_file = tmp_path / relative_path
+    frontend_file.parent.mkdir(parents=True, exist_ok=True)
+    frontend_file.write_text(content)
+    monkeypatch.setattr(ep, 'FRONTEND_DIST_DIR', str(tmp_path))
+
+    response = api_client.get(url)
+
+    assert response.status_code == 200
+    assert response.get_data(as_text=True) == content
 
 
 def test_swagger_ui_is_available_at_docs(api_client):

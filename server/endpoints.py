@@ -20,6 +20,9 @@ DEFAULT_FRONTEND_ORIGINS = (
     'http://localhost:5173',
     'http://127.0.0.1:5173',
 )
+FRONTEND_DIST_DIR = os.path.abspath(os.path.join(
+    os.path.dirname(__file__), '..', 'frontend', 'dist',
+))
 
 
 def _frontend_origins():
@@ -59,9 +62,22 @@ GEOCODE_UNAVAILABLE_MESSAGE = 'Address lookup is temporarily unavailable.'
 
 @app.route('/')
 def index():
-    """Serve the frontend entry point."""
-    frontend_dir = os.path.join(os.path.dirname(__file__), '..', 'frontend')
-    return send_from_directory(frontend_dir, 'index.html')
+    """Serve the production frontend entry point."""
+    return send_from_directory(FRONTEND_DIST_DIR, 'index.html')
+
+
+@app.route('/assets/<path:filename>')
+def frontend_asset(filename):
+    """Serve the production frontend's generated assets."""
+    return send_from_directory(
+        os.path.join(FRONTEND_DIST_DIR, 'assets'), filename,
+    )
+
+
+@app.route('/favicon.svg')
+def favicon():
+    """Serve the frontend favicon."""
+    return send_from_directory(FRONTEND_DIST_DIR, 'favicon.svg')
 
 
 api = Api(app, doc='/docs')
