@@ -6,6 +6,8 @@ Run it with: make load
 """
 import json
 import math
+import time
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
@@ -15,9 +17,13 @@ from shapely.validation import make_valid
 import data.db_connect as dbc
 import parks.query as qry
 
-DEFAULT_LIMIT = 100
+DEFAULT_LIMIT = 25
 DEFAULT_OFFSET = 0
 MAX_PAGES = 10000
+FETCH_TIMEOUT_SECONDS = 60
+FETCH_MAX_ATTEMPTS = 4
+FETCH_RETRY_DELAY_SECONDS = 2
+RETRYABLE_HTTP_STATUSES = {429, 500, 502, 503, 504}
 
 PARKS_API_URL = (
     "https://data.cityofnewyork.us/resource/enfh-gkve.json"
@@ -33,8 +39,26 @@ def fetch_park_records(limit=DEFAULT_LIMIT, offset=DEFAULT_OFFSET):
     })
     url = f"{PARKS_API_URL}?{params}"
 
-    with urlopen(url, timeout=15) as response:
-        return json.load(response)
+    for attempt in range(FETCH_MAX_ATTEMPTS):
+        try:
+            with urlopen(url, timeout=FETCH_TIMEOUT_SECONDS) as response:
+                return json.load(response)
+        except HTTPError as error:
+            if (error.code not in RETRYABLE_HTTP_STATUSES
+                    or attempt == FETCH_MAX_ATTEMPTS - 1):
+                raise
+        except (TimeoutError, URLError):
+            if attempt == FETCH_MAX_ATTEMPTS - 1:
+                raise
+
+        delay = FETCH_RETRY_DELAY_SECONDS * (2 ** attempt)
+        print(
+            f'NYC Parks request failed; retrying in {delay} seconds '
+            f'({attempt + 1}/{FETCH_MAX_ATTEMPTS - 1}).'
+        )
+        time.sleep(delay)
+
+    raise RuntimeError('NYC Parks request attempts exhausted.')
 
 
 def fetch_all_park_records():

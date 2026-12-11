@@ -1,6 +1,7 @@
 """Tests for the NYC Parks data loader."""
 import io
 import json
+from urllib.error import HTTPError
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
@@ -32,7 +33,7 @@ def test_fetch_park_records(mock_urlopen):
         limit=DEFAULT_LIMIT, offset=DEFAULT_OFFSET
     ) == sample
 
-    args, kwargs = mock_urlopen.call_args
+    args, _ = mock_urlopen.call_args
     url = urlparse(args[0])
     assert url.scheme == "https"
     assert url.netloc == "data.cityofnewyork.us"
@@ -42,7 +43,9 @@ def test_fetch_park_records(mock_urlopen):
     assert params["$limit"] == ["5"]
     assert params["$offset"] == ["10"]
     assert params["$order"] == ["objectid"]
-    assert kwargs["timeout"] == 15
+    assert mock_urlopen.call_args.kwargs[
+        "timeout"
+    ] == ld.FETCH_TIMEOUT_SECONDS
 
 
 @patch("parks.load.fetch_park_records")
@@ -67,15 +70,15 @@ def test_fetch_all_park_records_multiple_pages(mock_fetch):
     assert [
         call.kwargs for call in mock_fetch.call_args_list
     ] == [
-        {"limit": 100, "offset": 0},
-        {"limit": 100, "offset": 100},
-        {"limit": 100, "offset": 200},
+        {"limit": ld.DEFAULT_LIMIT, "offset": 0},
+        {"limit": ld.DEFAULT_LIMIT, "offset": ld.DEFAULT_LIMIT},
+        {"limit": ld.DEFAULT_LIMIT, "offset": 2 * ld.DEFAULT_LIMIT},
     ]
 
 
 def test_fetch_all_park_records_raises_after_max_pages(monkeypatch):
     monkeypatch.setattr(ld, 'MAX_PAGES', 2)
-    monkeypatch.setattr(ld, 'fetch_park_records', lambda **kwargs: [{'id': 1}])
+    monkeypatch.setattr(ld, 'fetch_park_records', lambda **_: [{'id': 1}])
 
     with pytest.raises(
             RuntimeError, match='Maximum number of API pages exceeded'):
@@ -278,17 +281,44 @@ def test_load_parks_fetches_by_default(mock_fetch, empty_db):
     mock_fetch.assert_called_once()
 
 
+@patch('parks.load.time.sleep')
 @patch('parks.load.urlopen')
-def test_fetch_park_records_timeout(mock_urlopen):
-    error = TimeoutError('NYC Parks API timed out')
+def test_fetch_park_records_retries_timeout_and_service_error(
+        mock_urlopen, mock_sleep):
+    sample = [{'gispropnum': 'M001'}]
+    mock_urlopen.side_effect = [
+        TimeoutError('NYC Parks API timed out'),
+        HTTPError('https://data.cityofnewyork.us/', 503,
+                  'Service unavailable', None, io.BytesIO(b'')),
+        io.BytesIO(json.dumps(sample).encode()),
+    ]
+
+    assert fetch_park_records() == sample
+
+    assert mock_urlopen.call_count == 3
+    assert [call.args[0] for call in mock_sleep.call_args_list] == [
+        ld.FETCH_RETRY_DELAY_SECONDS,
+        ld.FETCH_RETRY_DELAY_SECONDS * 2,
+    ]
+    assert all(
+        call.kwargs['timeout'] == ld.FETCH_TIMEOUT_SECONDS
+        for call in mock_urlopen.call_args_list
+    )
+
+
+@patch('parks.load.urlopen')
+def test_fetch_park_records_does_not_retry_permanent_http_error(mock_urlopen):
+    error = HTTPError(
+        'https://data.cityofnewyork.us/', 404,
+        'Not found', None, io.BytesIO(b''),
+    )
     mock_urlopen.side_effect = error
 
-    with pytest.raises(TimeoutError, match='NYC Parks API timed out') as exc:
+    with pytest.raises(HTTPError) as exc:
         fetch_park_records()
 
     assert exc.value is error
     mock_urlopen.assert_called_once()
-    assert mock_urlopen.call_args.kwargs['timeout'] == 15
 
 
 @patch('parks.load.MAX_PAGES', 3)
