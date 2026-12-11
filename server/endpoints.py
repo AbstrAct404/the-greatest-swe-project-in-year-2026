@@ -5,7 +5,7 @@ The endpoint called `endpoints` will return all available endpoints.
 from http import HTTPStatus
 import os
 
-from flask import Flask, request
+from flask import Flask, request, send_from_directory
 from flask_restx import Resource, Api  # , fields  # Namespace
 from flask_cors import CORS
 
@@ -36,7 +36,6 @@ app.config['RESTX_ERROR_404_HELP'] = False
 limiter.init_app(app)
 app.config['CORS_ORIGINS'] = _frontend_origins()
 CORS(app, origins=app.config['CORS_ORIGINS'])
-api = Api(app)
 
 ENDPOINT_EP = '/endpoints'
 ENDPOINT_RESP = 'Available endpoints'
@@ -56,6 +55,16 @@ GEOCODE_EP = '/geocode'
 MESSAGE = 'Message'
 UNEXPECTED_ERROR_MESSAGE = 'An unexpected error occurred.'
 GEOCODE_UNAVAILABLE_MESSAGE = 'Address lookup is temporarily unavailable.'
+
+
+@app.route('/')
+def index():
+    """Serve the frontend entry point."""
+    frontend_dir = os.path.join(os.path.dirname(__file__), '..', 'frontend')
+    return send_from_directory(frontend_dir, 'index.html')
+
+
+api = Api(app, doc='/docs')
 
 
 @api.errorhandler(Exception)

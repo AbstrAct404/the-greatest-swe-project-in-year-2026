@@ -32,6 +32,21 @@ def test_endpoint_directory_is_sorted(api_client):
     assert routes == sorted(routes)
 
 
+def test_root_serves_frontend_index(api_client):
+    response = api_client.get('/')
+
+    assert response.status_code == 200
+    assert response.mimetype == 'text/html'
+    assert '<title>NYC Parks</title>' in response.get_data(as_text=True)
+
+
+def test_swagger_ui_is_available_at_docs(api_client):
+    response = api_client.get('/docs')
+
+    assert response.status_code == 200
+    assert response.mimetype == 'text/html'
+
+
 def test_swagger_documents_query_parameters(api_client):
     response = api_client.get('/swagger.json')
 
