@@ -1133,3 +1133,27 @@ describe('App keyboard access', () => {
     expect(screen.getByRole('link', { name: 'Skip to park list' })).toBeInTheDocument()
   })
 })
+
+it('jumps to an exact page with active filters and keeps the URL in sync', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+  vi.mocked(listParks).mockImplementation(({ page }) => Promise.resolve(
+    parkPage([CENTRAL], page, 400),
+  ))
+  render(<App />)
+  await screen.findByText('Page 1 of 8')
+  fireEvent.click(screen.getByRole('combobox', { name: 'Borough' }))
+  fireEvent.click(screen.getByRole('option', { name: 'Manhattan', exact: true }))
+  await waitFor(() => expect(listParks).toHaveBeenLastCalledWith(expect.objectContaining({ borough: 'M' })))
+  await screen.findByText('Page 1 of 8')
+  const input = screen.getByRole('textbox', { name: 'Go to page' })
+  fireEvent.change(input, { target: { value: '5' } })
+  fireEvent.submit(input.closest('form'))
+  await screen.findByText('Page 5 of 8')
+  expect(listParks).toHaveBeenLastCalledWith(expect.objectContaining({ page: 5, borough: 'M' }))
+  expect(new URLSearchParams(window.location.search).get('page')).toBe('5')
+  fireEvent.click(screen.getByRole('button', { name: 'Last', exact: true }))
+  await screen.findByText('Page 8 of 8')
+  fireEvent.click(screen.getByRole('button', { name: 'First', exact: true }))
+  await screen.findByText('Page 1 of 8')
+  expect(new URLSearchParams(window.location.search).has('page')).toBe(false)
+})
