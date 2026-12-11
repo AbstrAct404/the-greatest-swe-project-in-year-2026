@@ -1,0 +1,38 @@
+.saved-parks-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.saved-parks-tools label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.saved-parks-tools input,
+.saved-parks-tools select {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 44px;
+  font: inherit;
+}
+
+.saved-clear-confirm {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.saved-clear-confirm button + button {
+  margin-left: 8px;
+}
+
+@media (max-width: 560px) {
+  .saved-parks-tools label {
+    width: 100%;
+  }
+}

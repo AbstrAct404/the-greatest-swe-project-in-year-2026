@@ -13,6 +13,7 @@ import SizeFilter from './components/SizeFilter.jsx'
 import ParkDetail from './components/ParkDetail.jsx'
 import FindNearby from './components/FindNearby.jsx'
 import SavedParks from './components/SavedParks.jsx'
+import ParksPagination from './components/ParksPagination.jsx'
 
 // The server filters and pages both the list and search results.
 // Search results stay in best-match order, so sort only applies to the list.
@@ -184,9 +185,13 @@ function App() {
     setParksStatus('loading')
   }
 
+  // The Previous and Next buttons are disabled while the page loads, which
+  // would drop focus to the end of the page. Start the new page from the top
+  // of the list instead.
   function changePage(value) {
     setPage(value)
     setParksStatus('loading')
+    focusParkList()
   }
 
   function clearFilters() {
@@ -273,12 +278,17 @@ function App() {
   }, [query, borough, type, minAcres, page, sort, retryCount])
 
   // Move focus (not just the scroll position) to the list, so the next Tab
-  // continues from there. Done by hand because changing the URL's #hash
-  // would count as a navigation for the park and search URL handling.
-  function skipToParks(event) {
-    event.preventDefault()
+  // continues from there.
+  function focusParkList() {
     parksRef.current?.focus()
     parksRef.current?.scrollIntoView?.()
+  }
+
+  // Done by hand because changing the URL's #hash would count as a
+  // navigation for the park and search URL handling.
+  function skipToParks(event) {
+    event.preventDefault()
+    focusParkList()
   }
 
   return (
@@ -358,21 +368,12 @@ function App() {
             ))}
           </ul>
         )}
-        <nav className="pagination" aria-label="Parks pagination">
-          <button
-            type="button"
-            disabled={parksStatus !== 'ok' || page <= 1}
-            onClick={() => changePage(page - 1)}
-          >Previous</button>
-          <span role="status">
-            {parksStatus === 'ok' ? `Page ${page} of ${totalPages}` : `Page ${page}`}
-          </span>
-          <button
-            type="button"
-            disabled={parksStatus !== 'ok' || page >= totalPages}
-            onClick={() => changePage(page + 1)}
-          >Next</button>
-        </nav>
+        <ParksPagination
+          page={page}
+          totalPages={totalPages}
+          loading={parksStatus !== 'ok'}
+          onChange={changePage}
+        />
       </section>
     </main>
   )

@@ -242,6 +242,33 @@ describe('App pagination', () => {
     expect(listParks).toHaveBeenLastCalledWith({ borough: undefined, page: 1 })
   })
 
+  it('moves to the top of the list when the page changes', async () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    vi.mocked(listParks)
+      .mockResolvedValueOnce(parkPage([CENTRAL], 1, 51))
+      .mockResolvedValueOnce(parkPage([PROSPECT], 2, 51))
+      .mockResolvedValueOnce(parkPage([CENTRAL], 1, 51))
+    try {
+      render(<App />)
+      await screen.findByText('Page 1 of 2')
+      const list = screen.getByRole('region', { name: 'Parks' })
+
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+      expect(list).toHaveFocus()
+      expect(scrollIntoView).toHaveBeenCalledTimes(1)
+      expect(scrollIntoView.mock.contexts[0]).toBe(list)
+
+      await screen.findByText('Page 2 of 2')
+      screen.getByRole('button', { name: 'Previous' }).focus()
+      fireEvent.click(screen.getByRole('button', { name: 'Previous' }))
+      expect(list).toHaveFocus()
+      expect(scrollIntoView).toHaveBeenCalledTimes(2)
+    } finally {
+      delete Element.prototype.scrollIntoView
+    }
+  })
+
   it('disables navigation while loading another page', async () => {
     let resolvePage
     vi.mocked(listParks)
@@ -1069,7 +1096,8 @@ describe('App saved parks', () => {
 
     fireEvent.click(within(saved).getByRole('button', { name: 'View details for Central Park' }))
 
-    expect(await screen.findByText('1000 5 AVENUE')).toBeInTheDocument()
+    const details = screen.getByRole('region', { name: 'Park details' })
+    expect(await within(details).findByText('1000 5 AVENUE')).toBeInTheDocument()
     expect(getPark).toHaveBeenCalledWith('M010')
     expect(screen.queryByRole('region', { name: 'Saved parks (1)' })).not.toBeInTheDocument()
   })
@@ -1104,4 +1132,28 @@ describe('App keyboard access', () => {
     fireEvent.click(screen.getByRole('button', { name: /Back to parks/ }))
     expect(screen.getByRole('link', { name: 'Skip to park list' })).toBeInTheDocument()
   })
+})
+
+it('jumps to an exact page with active filters and keeps the URL in sync', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+  vi.mocked(listParks).mockImplementation(({ page }) => Promise.resolve(
+    parkPage([CENTRAL], page, 400),
+  ))
+  render(<App />)
+  await screen.findByText('Page 1 of 8')
+  fireEvent.click(screen.getByRole('combobox', { name: 'Borough' }))
+  fireEvent.click(screen.getByRole('option', { name: 'Manhattan', exact: true }))
+  await waitFor(() => expect(listParks).toHaveBeenLastCalledWith(expect.objectContaining({ borough: 'M' })))
+  await screen.findByText('Page 1 of 8')
+  const input = screen.getByRole('textbox', { name: 'Go to page' })
+  fireEvent.change(input, { target: { value: '5' } })
+  fireEvent.submit(input.closest('form'))
+  await screen.findByText('Page 5 of 8')
+  expect(listParks).toHaveBeenLastCalledWith(expect.objectContaining({ page: 5, borough: 'M' }))
+  expect(new URLSearchParams(window.location.search).get('page')).toBe('5')
+  fireEvent.click(screen.getByRole('button', { name: 'Last', exact: true }))
+  await screen.findByText('Page 8 of 8')
+  fireEvent.click(screen.getByRole('button', { name: 'First', exact: true }))
+  await screen.findByText('Page 1 of 8')
+  expect(new URLSearchParams(window.location.search).has('page')).toBe(false)
 })

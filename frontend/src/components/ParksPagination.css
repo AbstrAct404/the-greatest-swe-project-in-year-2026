@@ -1,0 +1,22 @@
+.page-jump {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.page-jump input {
+  width: 5em;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+.page-jump [role='alert'] {
+  flex-basis: 100%;
+  margin: 0;
+  text-align: center;
+}

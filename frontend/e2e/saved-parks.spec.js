@@ -1,0 +1,27 @@
+import { expect, test } from '@playwright/test'
+import { useFakeApi } from './fakeApi.js'
+
+test('manages saved parks and undoes a confirmed clear', async ({ page }) => {
+  await useFakeApi(page)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Save Central Park' }).click()
+  await page.getByRole('button', { name: 'Save Prospect Park', exact: true }).click()
+  const saved = page.getByRole('region', { name: /Saved parks/ })
+  await saved.getByRole('searchbox', { name: 'Search saved parks' }).fill('central')
+  await expect(saved.locator('h3')).toHaveText(['Central Park'])
+  await saved.getByRole('button', { name: 'Reset saved filters' }).click()
+  await saved.getByRole('combobox', { name: 'Saved park borough' }).selectOption('B')
+  await expect(saved.locator('h3')).toHaveText(['Prospect Park'])
+  await saved.getByRole('button', { name: 'Reset saved filters' }).click()
+  await saved.getByRole('combobox', { name: 'Order saved parks' }).selectOption('newest')
+  await expect(saved.locator('h3')).toHaveText(['Prospect Park', 'Central Park'])
+  await saved.getByRole('button', { name: 'Clear all saved parks' }).click()
+  await saved.getByRole('button', { name: 'Clear saved parks', exact: true }).click()
+  await expect(saved.getByText('Cleared 2 saved parks.')).toBeVisible()
+  await saved.getByRole('button', { name: 'Undo clear' }).click()
+  await expect(saved.locator('h3')).toHaveText(['Central Park', 'Prospect Park'])
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect(overflow).toBe(0)
+  await page.reload()
+  await expect(saved.locator('h3')).toHaveText(['Central Park', 'Prospect Park'])
+})
