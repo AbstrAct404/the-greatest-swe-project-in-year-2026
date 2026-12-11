@@ -38,8 +38,9 @@ sshpass -p "$PA_PWD" scp -r \
     "$PA_USER@ssh.pythonanywhere.com:~/$PA_PROJECT_DIR/frontend/"
 
 printf -v remote_command \
-    'cd ~/%q && PA_USER=%q VENV=%q PA_DOMAIN=%q DEPLOY_BRANCH=%q ./rebuild.sh' \
-    "$PA_PROJECT_DIR" "$PA_USER" "$PA_VENV" "$PA_DOMAIN" "$DEPLOY_BRANCH"
+    'cd ~/%q && git pull --ff-only origin %q && PA_USER=%q VENV=%q PA_DOMAIN=%q DEPLOY_BRANCH=%q ./rebuild.sh' \
+    "$PA_PROJECT_DIR" "$DEPLOY_BRANCH" "$PA_USER" "$PA_VENV" \
+    "$PA_DOMAIN" "$DEPLOY_BRANCH"
 
 sshpass -p "$PA_PWD" ssh -tt \
     -o "StrictHostKeyChecking no" \
